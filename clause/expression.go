@@ -5,6 +5,7 @@ import (
 	"database/sql/driver"
 	"go/ast"
 	"reflect"
+	"strings"
 )
 
 // Expression expression interface
@@ -105,8 +106,20 @@ func (expr NamedExpr) Build(builder Builder) {
 
 	name := make([]byte, 0, 10)
 
-	for _, v := range []byte(expr.SQL) {
+	for i := 0; i < len(expr.SQL); i++ {
+		v := expr.SQL[i]
 		if v == '@' && !inName {
+			// Keep @> and @@ ahead of the next placeholder or function, while
+			// leaving longer custom operators to the existing parser. A '?' can
+			// start a positional parameter and is excluded from the continuation.
+			const operatorContinuation = "+-*/<>=~!@#%^&|`"
+			hasContinuation := i+2 < len(expr.SQL) && strings.ContainsRune(operatorContinuation, rune(expr.SQL[i+2]))
+			if !hasContinuation && i+1 < len(expr.SQL) && (expr.SQL[i+1] == '>' || expr.SQL[i+1] == '@') {
+				_, _ = builder.WriteString(expr.SQL[i : i+2])
+				i++
+				afterParenthesis = false
+				continue
+			}
 			inName = true
 			name = name[:0]
 		} else if v == ' ' || v == ',' || v == ')' || v == '"' || v == '\'' || v == '`' || v == '\r' || v == '\n' || v == ';' {

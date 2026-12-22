@@ -66,6 +66,21 @@ func TestNamedExpr(t *testing.T) {
 		Result:       "name1 = ? AND name2 = @@name",
 		ExpectedVars: []interface{}{"jinzhu"},
 	}, {
+		SQL:          "SELECT ?::jsonb@>?::jsonb",
+		Vars:         []interface{}{`{"a": 1}`, `{"a": 1, "b": 2}`},
+		Result:       "SELECT ?::jsonb@>?::jsonb",
+		ExpectedVars: []interface{}{`{"a": 1}`, `{"a": 1, "b": 2}`},
+	}, {
+		SQL:          "SELECT to_tsvector(?) @@plainto_tsquery(?)",
+		Vars:         []interface{}{"cat dog", "dog"},
+		Result:       "SELECT to_tsvector(?) @@plainto_tsquery(?)",
+		ExpectedVars: []interface{}{"cat dog", "dog"},
+	}, {
+		SQL:          "SELECT item @@@term WHERE owner = @term",
+		Vars:         []interface{}{sql.Named("term", "named value")},
+		Result:       "SELECT item @@@term WHERE owner = ?",
+		ExpectedVars: []interface{}{"named value"},
+	}, {
 		SQL:          "name1 = @name1 AND name2 = @name2 AND name3 = @name1",
 		Vars:         []interface{}{sql.Named("name1", "jinzhu"), sql.Named("name2", "jinzhu2")},
 		Result:       "name1 = ? AND name2 = ? AND name3 = ?",
